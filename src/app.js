@@ -4,7 +4,10 @@ require('dotenv').config();
 
 const express = require('express');
 const cors    = require('cors');
+const fs      = require('fs');
+const path    = require('path');
 
+const db                  = require('./config/db');
 const authRoutes          = require('./routes/auth');
 const masterRoutes        = require('./routes/master');
 const hospitalsRoutes     = require('./routes/hospitals');
@@ -47,11 +50,59 @@ app.use((req, res) => {
 // ─── Global Error Handler ─────────────────────────────────────────────────────
 app.use(errorHandler);
 
+// ─── Auto-Migration ───────────────────────────────────────────────────────────
+async function runMigrations() {
+  const schemaPath = path.join(__dirname, '..', 'schema.sql');
+  if (!fs.existsSync(schemaPath)) {
+    console.warn('[migrate] schema.sql not found — skipping auto-migration');
+    return;
+  }
+
+  const conn = await db.getConnection();
+  try {
+    // Check if any of our tables already exist
+    const [rows] = await conn.query(
+      `SELECT COUNT(*) AS count FROM information_schema.tables
+       WHERE table_schema = DATABASE() AND table_name = 'states'`
+    );
+    if (rows[0].count > 0) {
+      console.log('[migrate] Tables already exist — skipping migration');
+      return;
+    }
+
+    console.log('[migrate] Running schema.sql...');
+    const sql = fs.readFileSync(schemaPath, 'utf8');
+    // Split on semicolons, skip empty/comment-only lines
+    const statements = sql
+      .split(';')
+      .map(s => s.trim())
+      .filter(s => s.length > 0 && !s.startsWith('--'));
+
+    for (const stmt of statements) {
+      await conn.query(stmt);
+    }
+    console.log(`[migrate] Done — ${statements.length} statements executed`);
+  } finally {
+    conn.release();
+  }
+}
+
 // ─── Start Server ─────────────────────────────────────────────────────────────
 const PORT = Number(process.env.PORT) || 3000;
 
-app.listen(PORT, () => {
-  console.log(`[server] Dr. Cashless API listening on port ${PORT}`);
-});
+async function start() {
+  try {
+    await runMigrations();
+  } catch (err) {
+    console.error('[migrate] Migration failed:', err.message);
+    // Non-fatal — server still starts; tables may already exist
+  }
+
+  app.listen(PORT, () => {
+    console.log(`[server] Dr. Cashless API listening on port ${PORT}`);
+  });
+}
+
+start();
 
 module.exports = app; // exported for testing
