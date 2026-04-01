@@ -1,0 +1,30 @@
+'use strict';
+
+const jwt = require('jsonwebtoken');
+
+/**
+ * Express middleware that verifies a JWT Bearer token.
+ * Attaches the decoded payload to req.user on success.
+ */
+function authMiddleware(req, res, next) {
+  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'No token provided' });
+  }
+
+  const token = authHeader.slice(7); // remove "Bearer "
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ success: false, message: 'Token expired' });
+    }
+    return res.status(401).json({ success: false, message: 'Invalid token' });
+  }
+}
+
+module.exports = authMiddleware;
