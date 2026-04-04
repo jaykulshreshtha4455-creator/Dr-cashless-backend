@@ -115,4 +115,46 @@ async function getMe(req, res, next) {
   }
 }
 
-module.exports = { sendOtp, verifyOtp, getMe };
+module.exports = { sendOtp, verifyOtp, getMe, adminLogin };
+
+/**
+ * POST /api/auth/admin-login
+ * body: { username, password }
+ * Checks against ADMIN_USERNAME / ADMIN_PASSWORD env vars.
+ * Returns JWT with role: 'admin'.
+ */
+async function adminLogin(req, res, next) {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ success: false, message: 'username and password are required' });
+    }
+
+    const validUser = process.env.ADMIN_USERNAME || 'admin';
+    const validPass = process.env.ADMIN_PASSWORD;
+
+    if (!validPass) {
+      return res.status(500).json({ success: false, message: 'Admin password not configured on server' });
+    }
+
+    if (username !== validUser || password !== validPass) {
+      return res.status(401).json({ success: false, message: 'Invalid username or password' });
+    }
+
+    const token = jwt.sign(
+      { username, role: 'admin' },
+      process.env.JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      role: 'admin',
+    });
+  } catch (err) {
+    next(err);
+  }
+}

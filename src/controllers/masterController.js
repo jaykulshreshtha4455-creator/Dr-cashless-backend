@@ -92,6 +92,153 @@ async function getComplaints(req, res, next) {
   }
 }
 
+// ── Insurance Companies CRUD ──────────────────────────────────
+
+/** POST /api/master/insurance-companies */
+async function createInsuranceCompany(req, res, next) {
+  try {
+    const { name, logo_url, is_active = 1 } = req.body;
+    if (!name) return res.status(400).json({ success: false, message: 'name is required' });
+
+    const [result] = await pool.execute(
+      'INSERT INTO insurance_companies (name, logo_url, is_active) VALUES (?, ?, ?)',
+      [name, logo_url || null, is_active]
+    );
+    return res.status(201).json({ success: true, message: 'Created', id: result.insertId });
+  } catch (err) { next(err); }
+}
+
+/** PUT /api/master/insurance-companies/:id */
+async function updateInsuranceCompany(req, res, next) {
+  try {
+    const { name, logo_url, is_active } = req.body;
+    const fields = []; const values = [];
+
+    if (name      !== undefined) { fields.push('name = ?');      values.push(name); }
+    if (logo_url  !== undefined) { fields.push('logo_url = ?');  values.push(logo_url); }
+    if (is_active !== undefined) { fields.push('is_active = ?'); values.push(is_active); }
+
+    if (!fields.length) return res.status(400).json({ success: false, message: 'No fields to update' });
+
+    values.push(req.params.id);
+    const [result] = await pool.execute(
+      `UPDATE insurance_companies SET ${fields.join(', ')} WHERE id = ?`, values
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Updated' });
+  } catch (err) { next(err); }
+}
+
+/** DELETE /api/master/insurance-companies/:id */
+async function deleteInsuranceCompany(req, res, next) {
+  try {
+    const [result] = await pool.execute(
+      'UPDATE insurance_companies SET is_active = 0 WHERE id = ?', [req.params.id]
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Deleted' });
+  } catch (err) { next(err); }
+}
+
+// ── TPAs CRUD ─────────────────────────────────────────────────
+
+/** POST /api/master/tpas */
+async function createTpa(req, res, next) {
+  try {
+    const { name, insurance_company_id, is_active = 1 } = req.body;
+    if (!name || !insurance_company_id) {
+      return res.status(400).json({ success: false, message: 'name and insurance_company_id are required' });
+    }
+    const [result] = await pool.execute(
+      'INSERT INTO tpas (name, insurance_company_id, is_active) VALUES (?, ?, ?)',
+      [name, insurance_company_id, is_active]
+    );
+    return res.status(201).json({ success: true, message: 'Created', id: result.insertId });
+  } catch (err) { next(err); }
+}
+
+/** PUT /api/master/tpas/:id */
+async function updateTpa(req, res, next) {
+  try {
+    const { name, insurance_company_id, is_active } = req.body;
+    const fields = []; const values = [];
+
+    if (name                 !== undefined) { fields.push('name = ?');                 values.push(name); }
+    if (insurance_company_id !== undefined) { fields.push('insurance_company_id = ?'); values.push(insurance_company_id); }
+    if (is_active            !== undefined) { fields.push('is_active = ?');            values.push(is_active); }
+
+    if (!fields.length) return res.status(400).json({ success: false, message: 'No fields to update' });
+
+    values.push(req.params.id);
+    const [result] = await pool.execute(
+      `UPDATE tpas SET ${fields.join(', ')} WHERE id = ?`, values
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Updated' });
+  } catch (err) { next(err); }
+}
+
+/** DELETE /api/master/tpas/:id */
+async function deleteTpa(req, res, next) {
+  try {
+    const [result] = await pool.execute(
+      'UPDATE tpas SET is_active = 0 WHERE id = ?', [req.params.id]
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Deleted' });
+  } catch (err) { next(err); }
+}
+
+// ── Cities CRUD ───────────────────────────────────────────────
+
+/** POST /api/master/cities */
+async function createCity(req, res, next) {
+  try {
+    const { name, district_id } = req.body;
+    if (!name || !district_id) {
+      return res.status(400).json({ success: false, message: 'name and district_id are required' });
+    }
+    const [result] = await pool.execute(
+      'INSERT INTO cities (name, district_id) VALUES (?, ?)', [name, district_id]
+    );
+    return res.status(201).json({ success: true, message: 'Created', id: result.insertId });
+  } catch (err) { next(err); }
+}
+
+/** DELETE /api/master/cities/:id */
+async function deleteCity(req, res, next) {
+  try {
+    const [result] = await pool.execute('DELETE FROM cities WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Deleted' });
+  } catch (err) { next(err); }
+}
+
+// ── Districts CRUD ────────────────────────────────────────────
+
+/** POST /api/master/districts */
+async function createDistrict(req, res, next) {
+  try {
+    const { name, state_id } = req.body;
+    if (!name || !state_id) {
+      return res.status(400).json({ success: false, message: 'name and state_id are required' });
+    }
+    const [result] = await pool.execute(
+      'INSERT INTO districts (name, state_id) VALUES (?, ?)', [name, state_id]
+    );
+    return res.status(201).json({ success: true, message: 'Created', id: result.insertId });
+  } catch (err) { next(err); }
+}
+
+/** DELETE /api/master/districts/:id */
+async function deleteDistrict(req, res, next) {
+  try {
+    const [result] = await pool.execute('DELETE FROM districts WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(200).json({ success: true, message: 'Deleted' });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
   getStates,
   getDistricts,
@@ -100,4 +247,14 @@ module.exports = {
   getTpas,
   getSpecialities,
   getComplaints,
+  createInsuranceCompany,
+  updateInsuranceCompany,
+  deleteInsuranceCompany,
+  createTpa,
+  updateTpa,
+  deleteTpa,
+  createCity,
+  deleteCity,
+  createDistrict,
+  deleteDistrict,
 };

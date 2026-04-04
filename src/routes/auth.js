@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const { body } = require('express-validator');
 const authMiddleware = require('../middleware/auth');
-const { sendOtp, verifyOtp, getMe } = require('../controllers/authController');
+const { sendOtp, verifyOtp, getMe, adminLogin } = require('../controllers/authController');
 
 const router = Router();
 
@@ -38,5 +38,8 @@ router.post(
 
 // GET /api/auth/me  (protected)
 router.get('/me', authMiddleware, getMe);
+
+// POST /api/auth/admin-login
+router.post('/admin-login', adminLogin);
 
 module.exports = router;

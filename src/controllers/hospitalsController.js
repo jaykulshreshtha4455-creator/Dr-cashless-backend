@@ -96,4 +96,92 @@ async function getHospitalById(req, res, next) {
   }
 }
 
-module.exports = { searchHospitals, getHospitalById };
+/**
+ * POST /api/hospitals
+ * body: { name, city_id, address, contact_number, tpa_desk_number, is_cashless, is_active }
+ */
+async function createHospital(req, res, next) {
+  try {
+    const { name, city_id, address, contact_number, tpa_desk_number, is_cashless = 1, is_active = 1 } = req.body;
+
+    if (!name || !city_id) {
+      return res.status(400).json({ success: false, message: 'name and city_id are required' });
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO hospitals (name, city_id, address, contact_number, tpa_desk_number, is_cashless, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [name, city_id, address || null, contact_number || null, tpa_desk_number || null, is_cashless, is_active]
+    );
+
+    return res.status(201).json({ success: true, message: 'Created', id: result.insertId });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * PUT /api/hospitals/:id
+ * body: { name, city_id, address, contact_number, tpa_desk_number, is_cashless, is_active } (partial ok)
+ */
+async function updateHospital(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { name, city_id, address, contact_number, tpa_desk_number, is_cashless, is_active } = req.body;
+
+    // Build dynamic SET clause from provided fields only
+    const fields = [];
+    const values = [];
+
+    if (name          !== undefined) { fields.push('name = ?');            values.push(name); }
+    if (city_id       !== undefined) { fields.push('city_id = ?');         values.push(city_id); }
+    if (address       !== undefined) { fields.push('address = ?');         values.push(address); }
+    if (contact_number!== undefined) { fields.push('contact_number = ?');  values.push(contact_number); }
+    if (tpa_desk_number!==undefined) { fields.push('tpa_desk_number = ?'); values.push(tpa_desk_number); }
+    if (is_cashless   !== undefined) { fields.push('is_cashless = ?');     values.push(is_cashless); }
+    if (is_active     !== undefined) { fields.push('is_active = ?');       values.push(is_active); }
+
+    if (fields.length === 0) {
+      return res.status(400).json({ success: false, message: 'No fields provided to update' });
+    }
+
+    values.push(id);
+    const [result] = await pool.execute(
+      `UPDATE hospitals SET ${fields.join(', ')} WHERE id = ?`,
+      values
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Hospital not found' });
+    }
+
+    return res.status(200).json({ success: true, message: 'Updated' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * DELETE /api/hospitals/:id
+ * Soft delete — sets is_active = 0
+ */
+async function deleteHospital(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    const [result] = await pool.execute(
+      'UPDATE hospitals SET is_active = 0 WHERE id = ?',
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Hospital not found' });
+    }
+
+    return res.status(200).json({ success: true, message: 'Deleted' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { searchHospitals, getHospitalById, createHospital, updateHospital, deleteHospital };
