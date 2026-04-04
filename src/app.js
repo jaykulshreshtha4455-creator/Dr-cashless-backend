@@ -106,7 +106,7 @@ async function start() {
 start();
 app.get('/run-seed', async (req, res) => {
   try {
-    require('./seed');
+    require('../seed');
     res.json({ success: true, message: 'Seed started' });
   } catch (err) {
     res.json({ success: false, error: err.message });
