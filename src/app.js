@@ -114,5 +114,3 @@ start();
 
 module.exports = app;
 });
-
-module.exports = app; // exported for testing
