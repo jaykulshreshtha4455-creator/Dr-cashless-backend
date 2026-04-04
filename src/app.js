@@ -106,3 +106,11 @@ async function start() {
 start();
 
 module.exports = app; // exported for testing
+app.get('/run-seed', async (req, res) => {
+  try {
+    require('./seed');
+    res.json({ success: true, message: 'Seed started' });
+  } catch (err) {
+    res.json({ success: false, error: err.message });
+  }
+});
