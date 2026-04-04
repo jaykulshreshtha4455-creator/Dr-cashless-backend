@@ -104,8 +104,6 @@ async function start() {
 }
 
 start();
-
-module.exports = app; // exported for testing
 app.get('/run-seed', async (req, res) => {
   try {
     require('./seed');
@@ -114,3 +112,5 @@ app.get('/run-seed', async (req, res) => {
     res.json({ success: false, error: err.message });
   }
 });
+
+module.exports = app; // exported for testing
