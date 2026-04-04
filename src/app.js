@@ -42,6 +42,16 @@ app.use('/api/opd',           opdRoutes);
 app.use('/api/reimbursement', reimbursementRoutes);
 app.use('/api/leads',         leadsRoutes);
 
+// ─── Temporary Seed Route ─────────────────────────────────────────────────────
+app.get('/run-seed', async (req, res) => {
+  try {
+    require('../seed');
+    res.json({ success: true, message: 'Seed started' });
+  } catch (err) {
+    res.json({ success: false, error: err.message });
+  }
+});
+
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.method} ${req.path} not found` });
@@ -60,7 +70,6 @@ async function runMigrations() {
 
   const conn = await db.getConnection();
   try {
-    // Check if any of our tables already exist
     const [rows] = await conn.query(
       `SELECT COUNT(*) AS count FROM information_schema.tables
        WHERE table_schema = DATABASE() AND table_name = 'states'`
@@ -72,7 +81,6 @@ async function runMigrations() {
 
     console.log('[migrate] Running schema.sql...');
     const sql = fs.readFileSync(schemaPath, 'utf8');
-    // Split on semicolons, skip empty/comment-only lines
     const statements = sql
       .split(';')
       .map(s => s.trim())
@@ -95,7 +103,6 @@ async function start() {
     await runMigrations();
   } catch (err) {
     console.error('[migrate] Migration failed:', err.message);
-    // Non-fatal — server still starts; tables may already exist
   }
 
   app.listen(PORT, () => {
@@ -104,13 +111,8 @@ async function start() {
 }
 
 start();
-app.get('/run-seed', async (req, res) => {
-  try {
-    require('../seed');
-    res.json({ success: true, message: 'Seed started' });
-  } catch (err) {
-    res.json({ success: false, error: err.message });
-  }
+
+module.exports = app;
 });
 
 module.exports = app; // exported for testing
