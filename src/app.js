@@ -42,16 +42,6 @@ app.use('/api/opd',           opdRoutes);
 app.use('/api/reimbursement', reimbursementRoutes);
 app.use('/api/leads',         leadsRoutes);
 
-// ─── Temporary Seed Route ─────────────────────────────────────────────────────
-app.get('/run-seed', async (req, res) => {
-  try {
-    require('../seed');
-    res.json({ success: true, message: 'Seed started' });
-  } catch (err) {
-    res.json({ success: false, error: err.message });
-  }
-});
-
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.method} ${req.path} not found` });
